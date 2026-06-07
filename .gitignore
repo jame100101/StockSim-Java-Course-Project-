@@ -1,0 +1,10 @@
+.idea/
+out/
+ui_mockups/
+*.docx
+process/*.py
+process/*.class
+*.class
+*.log
+Thumbs.db
+.DS_Store
