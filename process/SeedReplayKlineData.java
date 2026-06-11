@@ -5,7 +5,7 @@ import java.time.LocalTime;
 import java.util.*;
 
 public class SeedReplayKlineData {
-    private static final String URL = "jdbc:mysql://localhost:3306/stocksim?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=utf8";
+    private static final String URL = "jdbc:mysql://localhost:3306/stocksim?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&useUnicode=true&characterEncoding=UTF-8&connectionCollation=utf8mb4_general_ci&characterSetResults=utf8mb4";
     private static final String USER = "root";
     private static final String PASSWORD = "123456";
     private static final int TOTAL_BARS = 7200;

@@ -2,6 +2,7 @@ package client;
 
 import client.ui.RegisterDialog;
 import client.ui.component.BackgroundPanel;
+import server.db.DBUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -10,11 +11,6 @@ import java.sql.*;
 
 //登入界面
 public class LoginFrame extends JFrame{
-    private static final String URL =
-            "jdbc:mysql://localhost:3306/stocksim?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=utf8";
-    private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "123456";
-
     private JTextField usernameField;
     private JPasswordField passwordField;
     private JButton loginButton;
@@ -94,7 +90,7 @@ public class LoginFrame extends JFrame{
         tipLabel.setFont(new Font("Microsoft YaHei", Font.PLAIN, 14));
         tipLabel.setForeground(new Color(120, 120, 120));
         tipLabel.setBounds(170, 310, 260, 25);
-        loginPanel.add(tipLabel);//mysql 建立以后删去
+        loginPanel.add(tipLabel);//默认测试账号提示
 
         setContentPane(root);//替换旧内容板
     }
@@ -108,7 +104,7 @@ public class LoginFrame extends JFrame{
     }
 
     private Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, DB_USER, DB_PASSWORD);
+        return DBUtil.getConnection();
     }
 
     private void login() {
@@ -125,7 +121,6 @@ public class LoginFrame extends JFrame{
             return;
         }
 
-        // 这里开始连接 MySQL，不再使用假登录
         // users 表里必须 username/password 匹配，并且 status 是 active，才允许登录
         String sql = "SELECT role FROM users WHERE username = ? AND password = ? AND status = 'active'";
 

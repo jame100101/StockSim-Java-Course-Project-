@@ -59,17 +59,12 @@ java课程设计/
 └── src/
     ├── client/
     │   ├── ClientApp.java
-    │   ├── net/
-    │   │   ├── ClientSocket.java
-    │   │   └── Session.java
     │   └── ui/
     │       ├── LoginFrame.java
     │       ├── MainFrame.java
     │       ├── RegisterDialog.java
-    │       ├── chart/
-    │       ├── component/
-    │       ├── layout/
-    │       └── page/
+    │       └── component/
+    │           └── BackgroundPanel.java
     ├── common/
     │   └── model/
     └── server/
@@ -182,10 +177,7 @@ newsCache
 相关文件：
 
 - `src/client/ui/MainFrame.java`
-- `src/client/ui/chart/XChartKLineAdapter.java`
-- `src/client/ui/chart/KLineChartPanel.java`
-- `src/client/ui/chart/LineChartPanel.java`
-- `src/client/ui/chart/ChartMode.java`
+- `lib/xchart-4.0.1.jar`
 
 功能说明：
 
@@ -200,8 +192,6 @@ newsCache
 相关文件：
 
 - `src/client/ui/MainFrame.java`
-- `src/client/ui/component/StockTableModel.java`
-- `src/client/ui/layout/StockListPanel.java`
 
 功能说明：
 
@@ -236,7 +226,6 @@ newsCache
 相关文件：
 
 - `src/client/ui/MainFrame.java`
-- `src/client/ui/page/UserProfilePanel.java`
 
 功能说明：
 
@@ -252,8 +241,6 @@ newsCache
 相关文件：
 
 - `src/client/ui/MainFrame.java`
-- `src/client/ui/component/NewsTableModel.java`
-- `src/client/ui/page/NewsPagePanel.java`
 - `src/common/model/MarketNews.java`
 
 功能说明：

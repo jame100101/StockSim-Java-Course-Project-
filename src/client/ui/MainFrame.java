@@ -1,6 +1,7 @@
 package client;
 
 import client.LoginFrame;
+import server.db.DBUtil;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -18,12 +19,6 @@ import java.util.Map;
 import java.util.Random;
 
 public class MainFrame extends JFrame {
-    // 数据库连接信息：MySQL 密码已经填成 123456
-    private static final String URL =
-            "jdbc:mysql://localhost:3306/stocksim?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=utf8";//无法修改
-    private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "123456";
-
     private final String username;//确定用户的数据
     private String currentSymbol;//当前主界面正在显示的股票代码
 
@@ -51,14 +46,13 @@ public class MainFrame extends JFrame {
     private int replayMinute = 0;//当前回放到第几个 K 线数据点
     private final Map<String, StockBasic> stockBasicMap = new LinkedHashMap<>();//股票基础信息缓存
     private final Map<String, List<KLineBar>> replayKLineMap = new LinkedHashMap<>();//所有 K 线一次性读入内存
-    private Object[][] newsCache = new Object[0][];//新闻缓存，避免页面刷新时反复查库
+    private Object[][] newsCache = new Object[0][];//新闻缓存，避免页面刷新时反复查库,xianzhiwei0tiaoxinwen
     private final Random random = new Random();//模拟行情随机数
 
-
     private static class StockBasic {
-        private final String symbol;
-        private final String name;
-        private final String industry;
+        private final String symbol;//stockcode
+        private final String name;//stockname
+        private final String industry;//stockindustry
 
         private StockBasic(String symbol, String name, String industry) {
             this.symbol = symbol;
@@ -67,13 +61,13 @@ public class MainFrame extends JFrame {
         }
     }
 
-    private static class KLineBar {
+    private static class KLineBar {//k xian mo xing
         private final Date barTime;
-        private final double openPrice;
+        private final double openPrice;//kai pan price
         private final double highPrice;
         private final double lowPrice;
-        private final double closePrice;
-        private final long volume;
+        private final double closePrice;//shou pan price
+        private final long volume;//cheng jiao liang
 
         private KLineBar(Date barTime, double openPrice, double highPrice, double lowPrice, double closePrice, long volume) {
             this.barTime = barTime;
@@ -88,7 +82,6 @@ public class MainFrame extends JFrame {
     public MainFrame(String username) {//确定用户的数据
         this.username = username;
 
-        ensureSeedData();//只补充财务等演示数据，股票和新闻已经放到数据库
         loadReplayDataFromDatabase();//主界面只在打开时读取一次行情和新闻，后续从内存回放
 
         // 登录后先查“当前用户交易数量最多的股票”
@@ -98,7 +91,7 @@ public class MainFrame extends JFrame {
         setTitle("StockSim 股票虚拟投资模拟系统");
         setSize(1920, 1080);
         setResizable(false);//主界面固定 1920*1080，不能放大缩小
-        setLocationRelativeTo(null);
+        setLocationRelativeTo(null);//set to center
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());//边界布局
 
@@ -111,11 +104,10 @@ public class MainFrame extends JFrame {
     }
 
     @Override
-    public void dispose() {
+    public void dispose() {//xiao hui xian chen
         stopMarketRefresh();//关闭窗口时停止后台刷新，避免退出登录后线程还在跑
-        super.dispose();
+        super.dispose();// hou xiao hui fu lei
     }
-
 
     private void loadReplayDataFromDatabase() {
         stockBasicMap.clear();
@@ -185,9 +177,8 @@ public class MainFrame extends JFrame {
     }
 
     // 所有数据库查询都通过这个方法拿连接
-    // 后面如果拆 DBUtil，就把这个方法搬到 server/db/DBUtil.java
     private Connection getConnection() throws SQLException {//获取连接，异常声明
-        return DriverManager.getConnection(URL, DB_USER, DB_PASSWORD);
+        return DBUtil.getConnection();
     }
 
     private JPanel createHeaderPanel(String username) {//north
@@ -321,7 +312,7 @@ public class MainFrame extends JFrame {
         detailArea.setFont(new Font("Microsoft YaHei", Font.PLAIN, 18));
         detailArea.setBorder(BorderFactory.createTitledBorder("新闻详情"));
 
-        table.getSelectionModel().addListSelectionListener(e -> {
+        table.getSelectionModel().addListSelectionListener(e -> {// fangzhichongchufa
             if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
                 String title = table.getValueAt(table.getSelectedRow(), 0).toString();
                 detailArea.setText(getNewsDetailFromDatabase(title));
@@ -465,7 +456,7 @@ public class MainFrame extends JFrame {
         return panel;
     }
 
-    private JPanel createMetricCard(String title, String value) {//
+    private JPanel createMetricCard(String title, String value) {//define function
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createLineBorder(Color.BLACK));
 
@@ -525,127 +516,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    private void ensureSeedData() {
-        ensureMoreStocks();
-        ensureNewsData();
-        ensureFinanceData();
-        ensureKLineData();
-    }
-
-    private void ensureMoreStocks() {
-        // 股票基础数据已经放到 MySQL，详见 sql/seed_stocks_news.sql
-    }
-
-    private void ensureNewsData() {
-        // 新闻基础数据已经放到 MySQL，详见 sql/seed_stocks_news.sql
-    }
-
-    private void ensureFinanceData() {
-        String sql = "INSERT INTO financial_reports(stock_id, report_type, period_name, revenue, net_income, gross_margin, eps, pe_ratio, market_cap) " +
-                "SELECT s.id, 'QUARTER', '2026 Q1', ?, ?, ?, ?, ?, ? FROM stocks s WHERE s.symbol = ? " +
-                "AND NOT EXISTS (SELECT 1 FROM financial_reports fr WHERE fr.stock_id = s.id)";
-
-        Object[][] rows = {
-                {"AAPL", 90750, 23630, 0.462, 1.53, 29.8, 2900000},
-                {"MSFT", 61860, 21940, 0.698, 2.94, 35.6, 3100000},
-                {"NVDA", 26040, 14880, 0.760, 0.68, 58.2, 2950000},
-                {"TSLA", 25500, 3100, 0.187, 1.25, 62.4, 820300}
-        };
-
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            for (Object[] r : rows) {
-                ps.setDouble(1, Double.parseDouble(r[1].toString()));
-                ps.setDouble(2, Double.parseDouble(r[2].toString()));
-                ps.setDouble(3, Double.parseDouble(r[3].toString()));
-                ps.setDouble(4, Double.parseDouble(r[4].toString()));
-                ps.setDouble(5, Double.parseDouble(r[5].toString()));
-                ps.setDouble(6, Double.parseDouble(r[6].toString()));
-                ps.setString(7, r[0].toString());
-                ps.executeUpdate();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void ensureKLineData() {
-        String checkSql = "SELECT COUNT(*) FROM kline_bars";
-        String stockSql =
-                "SELECT s.id, q.current_price, q.volume " +
-                "FROM stocks s JOIN stock_quotes q ON q.stock_id = s.id " +
-                "WHERE q.quote_time = (SELECT MAX(q2.quote_time) FROM stock_quotes q2 WHERE q2.stock_id = s.id)";
-        String insertSql = "INSERT INTO kline_bars(stock_id, interval_type, open_price, high_price, low_price, close_price, volume, bar_time) VALUES (?, '1m', ?, ?, ?, ?, ?, DATE_SUB(NOW(), INTERVAL ? MINUTE))";
-
-        try (Connection conn = getConnection()) {
-            try (PreparedStatement checkPs = conn.prepareStatement(checkSql);
-                 ResultSet rs = checkPs.executeQuery()) {
-                if (rs.next() && rs.getInt(1) >= 120) {
-                    return;//已经有足够的 K 线数据时不重复生成
-                }
-            }
-
-            try (PreparedStatement stockPs = conn.prepareStatement(stockSql);
-                 ResultSet rs = stockPs.executeQuery();
-                 PreparedStatement insertPs = conn.prepareStatement(insertSql)) {
-
-                while (rs.next()) {
-                    int stockId = rs.getInt("id");
-                    double price = rs.getDouble("current_price");
-                    long baseVolume = Math.max(1000000L, rs.getLong("volume"));
-
-                    for (int minute = 120; minute >= 1; minute--) {
-                        double open = price * (1 + (random.nextDouble() - 0.5) * 0.08);
-                        double close = open * (1 + (random.nextDouble() - 0.5) * 0.03);
-                        double high = Math.max(open, close) * (1 + random.nextDouble() * 0.015);
-                        double low = Math.min(open, close) * (1 - random.nextDouble() * 0.015);
-                        long volume = (long) (baseVolume * (0.5 + random.nextDouble()));
-
-                        insertPs.setInt(1, stockId);
-                        insertPs.setDouble(2, open);
-                        insertPs.setDouble(3, high);
-                        insertPs.setDouble(4, low);
-                        insertPs.setDouble(5, close);
-                        insertPs.setLong(6, volume);
-                        insertPs.setInt(7, minute);
-                        insertPs.addBatch();
-                    }
-                }
-                insertPs.executeBatch();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    private void maybeGenerateRealtimeNews() {
-        if (random.nextInt(4) != 0) {
-            return;
-        }
-
-        Object[][] samples = {
-                {"实时快讯：云计算订单增长，软件股获得资金关注", "软件云服务", 0.0200},
-                {"实时快讯：芯片出口需求提升，半导体板块拉升", "半导体", 0.0300},
-                {"实时快讯：油价短线回落，能源股承压", "能源石油", -0.0200},
-                {"实时快讯：零售销售数据改善，消费股走强", "零售消费", 0.0200}
-        };
-
-        Object[] row = samples[random.nextInt(samples.length)];
-        String sql = "INSERT INTO market_news(title, content, effect_industry, effect_rate, news_time) VALUES (?, ?, ?, ?, NOW())";
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, row[0].toString());
-            ps.setString(2, "系统模拟的实时市场新闻，用于课程设计演示。");
-            ps.setString(3, row[1].toString());
-            ps.setDouble(4, Double.parseDouble(row[2].toString()));
-            ps.executeUpdate();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
     private void startMarketTimer() {
         marketTimer = new Timer(1000, e -> {
             if (replaySecond >= REPLAY_TOTAL_SECONDS) {
@@ -665,7 +535,7 @@ public class MainFrame extends JFrame {
             }
 
             if (oldReplayMinute != replayMinute) {
-                refreshLightMarketViews();//每 30 秒进入下一根 K 线时再刷新行情数据
+                refreshLightMarketViews();//每秒进入下一根 K 线时刷新行情数据
                 refreshStockTableView();
                 refreshXChartPanel();
             }
@@ -1013,96 +883,6 @@ public class MainFrame extends JFrame {
         return new Object[][]{{"用户数据：", "读取失败"}};
     }
 
-    private void refreshMarketByAlgorithm() {
-        String sql =
-                "SELECT s.id, s.symbol, s.industry, q.current_price " +
-                "FROM stocks s " +
-                "JOIN stock_quotes q ON q.stock_id = s.id " +
-                "WHERE q.quote_time = (SELECT MAX(q2.quote_time) FROM stock_quotes q2 WHERE q2.stock_id = s.id)";
-
-        try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                int stockId = rs.getInt("id");
-                String industry = rs.getString("industry");
-                double oldPrice = rs.getDouble("current_price");
-                double eventRate = getLatestEventRate(conn, industry);
-                double randomRate = getIndustryRandomRate(industry);
-                double finalRate = Math.max(-0.10, Math.min(0.10, randomRate + eventRate));
-                double newPrice = Math.max(1.0, oldPrice * (1 + finalRate));
-                double open = oldPrice;
-                double high = Math.max(open, newPrice) * (1 + Math.random() * 0.02);
-                double low = Math.min(open, newPrice) * (1 - Math.random() * 0.02);
-                long volume = 1000000L + (long) (Math.random() * 120000000L);
-
-                insertQuoteAndKLine(conn, stockId, oldPrice, newPrice, finalRate, open, high, low, volume);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();//后台每秒刷新失败时只打印日志，避免弹窗卡住主界面
-        }
-    }
-
-    private double getLatestEventRate(Connection conn, String industry) throws SQLException {
-        String sql = "SELECT effect_rate FROM market_news WHERE effect_industry = ? ORDER BY news_time DESC LIMIT 1";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, industry);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getDouble("effect_rate");
-                }
-            }
-        }
-        return 0;
-    }
-
-    private double getIndustryRandomRate(String industry) {
-        double min = -0.05;
-        double max = 0.05;
-        if ("半导体".equals(industry)) {
-            min = -0.08;
-            max = 0.08;
-        } else if ("新能源汽车".equals(industry)) {
-            min = -0.07;
-            max = 0.07;
-        } else if ("能源石油".equals(industry)) {
-            min = -0.06;
-            max = 0.06;
-        } else if ("金融银行".equals(industry) || "医药健康".equals(industry)) {
-            min = -0.03;
-            max = 0.03;
-        }
-        return min + Math.random() * (max - min);
-    }
-
-    private void insertQuoteAndKLine(Connection conn, int stockId, double oldPrice, double newPrice, double finalRate, double open, double high, double low, long volume) throws SQLException {
-        String quoteSql = "INSERT INTO stock_quotes(stock_id, current_price, change_amount, change_percent, open_price, high_price, low_price, previous_close, volume) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(quoteSql)) {
-            ps.setInt(1, stockId);
-            ps.setDouble(2, newPrice);
-            ps.setDouble(3, newPrice - oldPrice);
-            ps.setDouble(4, finalRate * 100);
-            ps.setDouble(5, open);
-            ps.setDouble(6, high);
-            ps.setDouble(7, low);
-            ps.setDouble(8, oldPrice);
-            ps.setLong(9, volume);
-            ps.executeUpdate();
-        }
-
-        String klineSql = "INSERT INTO kline_bars(stock_id, interval_type, open_price, high_price, low_price, close_price, volume, bar_time) VALUES (?, '1m', ?, ?, ?, ?, ?, NOW())";
-        try (PreparedStatement ps = conn.prepareStatement(klineSql)) {
-            ps.setInt(1, stockId);
-            ps.setDouble(2, open);
-            ps.setDouble(3, high);
-            ps.setDouble(4, low);
-            ps.setDouble(5, newPrice);
-            ps.setLong(6, volume);
-            ps.executeUpdate();
-        }
-    }
-
     private int getCurrentHoldingQuantity(String symbol) {
         String sql =
                 "SELECT COALESCE(h.quantity, 0) AS quantity " +
@@ -1348,26 +1128,6 @@ public class MainFrame extends JFrame {
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return rs.getDouble("market_value");
-                }
-            }
-        }
-        return 0;
-    }
-
-    // 当前数据库还没有资产快照表，所以这里先按区间交易现金流估算盈亏，后续可升级为 asset_snapshots
-    private double getPeriodTradeCashFlow(Connection conn, String username, int days) throws SQLException {
-        String sql =
-                "SELECT COALESCE(SUM(CASE WHEN t.type = 'SELL' THEN t.amount ELSE -t.amount END), 0) AS pnl " +
-                "FROM transactions t " +
-                "JOIN users u ON t.user_id = u.id " +
-                "WHERE u.username = ? AND t.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)";
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, username);
-            ps.setInt(2, days);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getDouble("pnl");
                 }
             }
         }

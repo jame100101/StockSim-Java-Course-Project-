@@ -1,17 +1,13 @@
 package client.ui;
 
+import server.db.DBUtil;
+
 import javax.swing.*;
 import java.awt.Color;
 import java.awt.Font;
 import java.sql.*;
 
 public class RegisterDialog extends JDialog {//注册界面使用对话框
-    // 数据库连接信息，和 LoginFrame / MainFrame 保持一致
-    private static final String URL =
-            "jdbc:mysql://localhost:3306/stocksim?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Taipei&characterEncoding=utf8";
-    private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "123456";
-
     private JTextField usernameField;
     private JPasswordField passwordField;
     private JPasswordField confirmPasswordField;//确认密码
@@ -86,7 +82,7 @@ public class RegisterDialog extends JDialog {//注册界面使用对话框
     }
 
     private Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, DB_USER, DB_PASSWORD);
+        return DBUtil.getConnection();
     }
 
     private void register() {
